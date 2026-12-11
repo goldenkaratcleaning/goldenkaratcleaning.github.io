@@ -35,6 +35,7 @@ form h2{font:600 20px Unbounded,Onest,sans-serif;margin:0 0 16px}
 label{display:block;font-weight:500;font-size:15px;margin:0 0 14px}
 input,select,textarea{display:block;width:100%;margin-top:6px;padding:12px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
 form .btn{width:100%;margin-top:4px}
+.ok.err{background:#FBD5D5;color:#5A1212}
 .ok{display:none;padding:12px;border-radius:8px;background:var(--sky);color:var(--on-sky);font-weight:500;margin-top:14px}
 section{padding:56px 0;border-top:1px solid var(--line)}
 h2.t{font:700 clamp(24px,3.6vw,34px)/1.2 Unbounded,Onest,sans-serif;margin:0 0 32px}
@@ -93,6 +94,9 @@ footer{padding:32px 0;color:var(--muted);font-size:14px;border-top:1px solid var
     <label>Phone
       <input name="phone" type="tel" autocomplete="tel" placeholder="(916)" required>
     </label>
+    <label>Email (optional)
+      <input name="email" type="email" autocomplete="email">
+    </label>
     <label>What do you need?
       <select name="type">
         <option>House cleaning</option>
@@ -104,8 +108,9 @@ footer{padding:32px 0;color:var(--muted);font-size:14px;border-top:1px solid var
     <label>Details (optional)
       <textarea name="msg" rows="3" placeholder="Home size, bedrooms, preferred date"></textarea>
     </label>
+    <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" style="display:none">
     <button class="btn" type="submit">Send request</button>
-    <div class="ok" id="ok" role="status">Your email app should open with the request filled in. You can also call us at (916) 751-6263.</div>
+    <div class="ok" id="ok" role="status">Thank you!</div>
   </form>
 </div>
 
@@ -180,15 +185,32 @@ footer{padding:32px 0;color:var(--muted);font-size:14px;border-top:1px solid var
 </div>
 
 <script>
-var f=document.getElementById('request'),ok=document.getElementById('ok');
+var f=document.getElementById('request'),ok=document.getElementById('ok'),btn=f.querySelector('button[type=submit]');
 f.addEventListener('submit',function(e){
   e.preventDefault();
   var n=f.elements.name,p=f.elements.phone;
   if(!n.value.trim()){n.focus();return}
   if(p.value.replace(/\D/g,'').length<7){p.focus();return}
-  var body='Name: '+n.value+'\nPhone: '+p.value+'\nService: '+f.elements.type.value+'\nDetails: '+f.elements.msg.value;
-  ok.style.display='block';
-  window.location.href='mailto:goldenkaratcleaning@gmail.com?subject='+encodeURIComponent('Quote request')+'&body='+encodeURIComponent(body);
+  ok.style.display='none';
+  btn.disabled=true;btn.textContent='Sending…';
+  var data={access_key:'a65645fb-528c-4816-8b6b-9e59182b5112',subject:'New cleaning request from Golden Karat website',from_name:'Golden Karat Website',name:n.value.trim(),phone:p.value.trim(),service:f.elements.type.value,message:f.elements.msg.value.trim(),botcheck:f.elements.botcheck.checked};
+  var em=f.elements.email.value.trim();
+  if(em){data.email=em}
+  fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(data)})
+  .then(function(r){return r.json()})
+  .then(function(j){
+    if(!j.success){throw new Error('failed')}
+    ok.className='ok';
+    ok.textContent='Thank you! We received your request and will contact you soon.';
+    ok.style.display='block';
+    f.reset();
+  })
+  .catch(function(){
+    ok.className='ok err';
+    ok.textContent='Something went wrong. Please call (916) 751-6263 or email goldenkaratcleaning@gmail.com.';
+    ok.style.display='block';
+  })
+  .then(function(){btn.disabled=false;btn.textContent='Send request'});
 });
 </script>
 </body>
